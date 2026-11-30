@@ -698,6 +698,28 @@ export default function SettingsPage() {
     }
   }, [forms.lark]);
 
+  const onSaveUpdateMirror = () => {
+    const mirror = updateMirror.trim();
+    if (mirror && mirror !== "direct") {
+      try {
+        const url = new URL(mirror);
+        if (!/^https:\/\/[^/]/.test(mirror) || url.username || url.password || /[?#\s\\]/.test(mirror)) {
+          throw new Error("invalid mirror URL");
+        }
+      } catch {
+        message.error(t("请输入有效的 HTTPS 镜像地址，且不要包含账号、查询参数或片段。"));
+        return;
+      }
+    }
+    try {
+      localStorage.setItem("vocat_update_mirror", mirror);
+      setUpdateMirror(mirror);
+      message.success(t("更新镜像站已保存"));
+    } catch {
+      message.error(t("无法保存更新镜像站"));
+    }
+  };
+
   const onCheckUpdate = useCallback(async () => {
     setCheckingUpdate(true);
     setUpdateInfo(null);
@@ -788,6 +810,7 @@ export default function SettingsPage() {
             setUpdateMirror(value);
             setUpdateInfo(null);
           }}
+          onSaveUpdateMirror={onSaveUpdateMirror}
           checkingUpdate={checkingUpdate}
           applyingUpdate={applyingUpdate}
           onCheckUpdate={onCheckUpdate}

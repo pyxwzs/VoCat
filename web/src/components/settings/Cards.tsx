@@ -122,6 +122,7 @@ export function SystemInfoCard({
   updateInfo,
   updateMirror,
   onUpdateMirrorChange,
+  onSaveUpdateMirror,
   checkingUpdate,
   applyingUpdate,
   onCheckUpdate,
@@ -131,6 +132,7 @@ export function SystemInfoCard({
   updateInfo: UpdateInfo | null;
   updateMirror: string;
   onUpdateMirrorChange: (value: string) => void;
+  onSaveUpdateMirror: () => void;
   checkingUpdate: boolean;
   applyingUpdate: boolean;
   onCheckUpdate: () => void;
@@ -173,6 +175,11 @@ export function SystemInfoCard({
             {t("输入可信的 HTTPS 镜像地址。留空使用服务端默认值，输入 direct 直连 GitHub。")}
           </span>
         </label>
+        <div className="flex justify-end">
+          <Button size="small" disabled={checkingUpdate || applyingUpdate} onClick={onSaveUpdateMirror}>
+            {t("保存镜像站")}
+          </Button>
+        </div>
         {updateInfo?.hasUpdate ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10">
             <div className="mb-2 flex items-center gap-2 text-[13px] font-bold text-amber-800 dark:text-amber-200">

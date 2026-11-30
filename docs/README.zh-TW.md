@@ -122,7 +122,7 @@ http://<server-address>:7575
 
 一鍵安裝時會詢問是否使用鏡像站加速下載。輸入 `y` 後填寫自己的 HTTPS 鏡像站網址，輸入 `n` 或直接按 Enter 則直連 GitHub。無人值守安裝可傳入 `--mirror https://mirror.example` 或設定 `VOCAT_UPDATE_MIRROR`，也可用 `--direct` 強制直連。鏡像站採用 `鏡像基礎網址/完整 GitHub URL` 的格式。
 
-在「系統設定 → 系統資訊 → 更新鏡像站」可設定檢查和套用更新使用的網址。選擇會儲存在目前瀏覽器，留空使用服務端預設值，輸入 `direct` 可直連 GitHub。設定 GitHub Token 的原生安裝與更新使用直連。
+在「系統設定 → 系統資訊 → 更新鏡像站」可輸入網址，點選「儲存鏡像站」後即可用於檢查和套用更新。選擇會儲存在目前瀏覽器，留空使用服務端預設值，輸入 `direct` 可直連 GitHub。設定 GitHub Token 的原生安裝與更新使用直連。
 
 ### 手動二進位安裝
 
