@@ -62,24 +62,10 @@ jobs:
         include:
           - target: linux-amd64
             goarch: amd64
-            goarm: ""
             filename: vocat-linux-amd64
-          - target: linux-386
-            goarch: "386"
-            goarm: ""
-            filename: vocat-linux-386
           - target: linux-arm64
             goarch: arm64
-            goarm: ""
             filename: vocat-linux-arm64
-          - target: linux-aarch64
-            goarch: arm64
-            goarm: ""
-            filename: vocat-linux-aarch64
-          - target: linux-armv7
-            goarch: arm
-            goarm: "7"
-            filename: vocat-linux-armv7
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -102,7 +88,6 @@ jobs:
         env:
           GOOS: linux
           GOARCH: ${{ matrix.goarch }}
-          GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: "0"
           OUTPUT: dist/${{ matrix.filename }}
           VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
@@ -120,9 +105,7 @@ jobs:
             readelf -l "$OUTPUT" >&2
             exit 1
           fi
-          case "${{ matrix.goarch }}" in
-            amd64|arm64) "$OUTPUT" version ;;
-          esac
+          "$OUTPUT" version
       - name: Upload ${{ matrix.target }}
         uses: actions/upload-artifact@v6
         with:

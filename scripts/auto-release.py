@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 
 WORKFLOWS = ("release.yml", "docker.yml")
-ASSETS = {"SHA256SUMS", *("vocat-linux-" + arch for arch in ("386", "amd64", "arm64", "aarch64", "armv7"))}
+ASSETS = {"SHA256SUMS", "vocat-linux-amd64", "vocat-linux-arm64"}
 EXCLUDED = ("README.md", "docs/**", "img/**", "LICENSE", "LICENSES/**", "NOTICE",
             "go.sum", "web/package-lock.json", "web/pnpm-lock.yaml", "web/public/**", "web/dist/**")
 

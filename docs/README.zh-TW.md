@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Linux" src="https://img.shields.io/badge/Linux-amd64_%7C_386_%7C_arm64_%7C_aarch64_%7C_armv7-FCC624?style=flat-square&logo=linux&logoColor=111111">
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-amd64_%7C_arm64-FCC624?style=flat-square&logo=linux&logoColor=111111">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Multi--Arch-2496ED?style=flat-square&logo=docker&logoColor=white">
   <img alt="WiFi Calling" src="https://img.shields.io/badge/WiFi_Calling-IMS_SMS-7B1FA2?style=flat-square">
   <img alt="eSIM" src="https://img.shields.io/badge/eSIM-LPA_%2F_eUICC-009688?style=flat-square">
@@ -106,7 +106,7 @@ sudo bash install.sh --skip-vowifi-check
 
 安裝程式會：
 
-- 偵測 `amd64`、`386`、`arm64`、`aarch64` 或 `armv7` 架構；
+- 偵測 `amd64` 或 `arm64` 架構；
 - 下載對應的 GitHub Release 二進位檔；
 - 對照 `SHA256SUMS` 進行校驗；
 - 將 Vocat 安裝到 `/opt/vocat`；
@@ -131,10 +131,7 @@ http://<server-address>:7575
 | 平台 | 發佈檔案 |
 | --- | --- |
 | Linux x86-64 | `vocat-linux-amd64` |
-| Linux x86 32 位元 | `vocat-linux-386` |
 | Linux ARM64 | `vocat-linux-arm64` |
-| Linux AArch64 | `vocat-linux-aarch64` |
-| Linux ARMv7 | `vocat-linux-armv7` |
 
 校驗並安裝：
 
@@ -400,7 +397,7 @@ go build -trimpath -ldflags "-s -w" -o vocat ./cmd/vocat
 
 推送版本標籤會觸發兩個 GitHub Actions 工作流程：
 
-- `release-binaries` 建構並發佈 `amd64`、`386`、`arm64`、`aarch64` 與 `armv7` 二進位檔及 `SHA256SUMS`。
+- `release-binaries` 建構並發佈 `amd64` 與 `arm64` 二進位檔及 `SHA256SUMS`。
 - 同一工作流程也會建構 AMD64 和 ARM64 的 fnOS FPK 和 SHA-256 校驗檔。手動執行後可下載 `fnos-packages` 產物，推送版本標籤後亦可從 Release 下載。請參閱 [飛牛 fnOS 安裝](fnOS.md)。
 - `docker` 建構並向 GitHub Container Registry 發佈多架構映像。
 
