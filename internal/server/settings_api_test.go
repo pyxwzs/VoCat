@@ -654,7 +654,7 @@ func TestNotificationEmailUseSslRoundTrip(t *testing.T) {
 
 func TestCardPolicyDefaultValidationAndPersistence(t *testing.T) {
 	test := newSettingsAPITest(t)
-	const iccid = "89860012345678901234"
+	const iccid = "898600C1234567890123"
 	recorder := test.request(
 		t,
 		http.MethodGet,

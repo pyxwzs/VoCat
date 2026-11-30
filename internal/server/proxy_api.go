@@ -215,13 +215,13 @@ func (s *Server) handleProfileProxyBindings(w http.ResponseWriter, r *http.Reque
 		seen := make(map[string]struct{}, len(request.Bindings))
 		for _, item := range request.Bindings {
 			deviceID := strings.TrimSpace(item.DeviceID)
-			iccid := strings.TrimSpace(item.ICCID)
+			iccid := strings.ToUpper(strings.TrimSpace(item.ICCID))
 			if !validDeviceID(deviceID) {
 				writeError(w, http.StatusBadRequest, "invalid_device_id", "device ID must use 1-64 safe characters")
 				return
 			}
 			if !validProfileICCID(iccid) {
-				writeError(w, http.StatusBadRequest, "invalid_iccid", "profile ICCID must contain 18 to 22 digits")
+				writeError(w, http.StatusBadRequest, "invalid_iccid", "profile ICCID must contain 18 to 22 hexadecimal characters")
 				return
 			}
 			if _, duplicate := seen[iccid]; duplicate {
@@ -342,16 +342,7 @@ func (s *Server) requestProfileProxyRouteReconnect(deviceID, iccid string) (bool
 }
 
 func validProfileICCID(value string) bool {
-	value = strings.TrimSpace(value)
-	if len(value) < 18 || len(value) > 22 {
-		return false
-	}
-	for _, digit := range value {
-		if digit < '0' || digit > '9' {
-			return false
-		}
-	}
-	return true
+	return device.ValidICCID(strings.TrimSpace(value), 18, 22)
 }
 
 func (s *Server) saveAndProbeUpstream(

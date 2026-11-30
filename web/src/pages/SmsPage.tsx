@@ -506,7 +506,7 @@ export default function SmsPage() {
   const deleteMessageAction = useCallback(
     async (m: SMSMessage) => {
       if (!m.id || deletingMessageId === m.id) return;
-      const ok = await confirmDialog(t("删除后无法恢复。仅删除短信检测历史记录。"), t("删除这条短信？"), {
+      const ok = await confirmDialog(t("删除后无法恢复。仅删除 VoCat 中的短信记录。"), t("删除这条短信？"), {
         confirmText: t("删除"),
         cancelText: t("取消"),
         type: "warning",
@@ -532,8 +532,8 @@ export default function SmsPage() {
       if (deletingThreadKey === t.key) return;
       const ok = await confirmDialog(
         lang === "zh"
-          ? `将删除与 ${t.peer} 的全部短信历史，无法恢复。仅删除短信检测历史记录。`
-          : `Delete ALL message history with ${t.peer}? This cannot be undone. Only the SMS test history is removed.`,
+          ? `将删除与 ${t.peer} 的全部短信历史，无法恢复。仅删除 VoCat 中的短信记录。`
+          : `Delete ALL message history with ${t.peer}? This cannot be undone. Only the SMS history in VoCat is deleted.`,
         tl("永久删除整个对话？"),
         { confirmText: tl("删除对话"), cancelText: tl("取消"), type: "warning" },
       );
@@ -621,8 +621,8 @@ export default function SmsPage() {
   return (
     <div ref={pageRef} className="sms-page flex h-[calc(100vh-140px)] flex-col">
       <PageHeader
-        title={t("短信功能检测")}
-        subtitle={t("通过收发测试验证模组 SMS 收发功能是否正常")}
+        title={t("短信")}
+        subtitle={t("收发短信和查看会话")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <RefreshButton loading={contactsLoading} onClick={refreshAll} />
@@ -630,7 +630,7 @@ export default function SmsPage() {
               {t("导出短信")}
             </Button>
             <Button variant="primary" onClick={openNewSms} className="font-bold !border-0" icon={<AddRegular />}>
-              {t("发送测试短信")}
+              {t("新建短信")}
             </Button>
           </div>
         }

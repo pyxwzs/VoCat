@@ -1636,13 +1636,13 @@ func (s *Server) liveCardPolicyFlags(ctx context.Context, iccid string) (vowifi,
 }
 
 func (s *Server) handleCardPolicy(w http.ResponseWriter, r *http.Request, iccid string) {
-	iccid = strings.TrimSpace(iccid)
+	iccid = strings.ToUpper(strings.TrimSpace(iccid))
 	if !validICCID(iccid) {
 		writeError(
 			w,
 			http.StatusBadRequest,
 			"invalid_iccid",
-			"ICCID must contain between 10 and 32 decimal digits",
+			"ICCID must contain between 10 and 32 hexadecimal characters",
 		)
 		return
 	}
@@ -1888,9 +1888,9 @@ func (s *Server) decodeCardAPNProfilePayload(w http.ResponseWriter, r *http.Requ
 }
 
 func (s *Server) handleCardAPNProfiles(w http.ResponseWriter, r *http.Request, iccid, profileID string) {
-	iccid = strings.TrimSpace(iccid)
+	iccid = strings.ToUpper(strings.TrimSpace(iccid))
 	if !validICCID(iccid) {
-		writeError(w, http.StatusBadRequest, "invalid_iccid", "ICCID must contain between 10 and 32 decimal digits")
+		writeError(w, http.StatusBadRequest, "invalid_iccid", "ICCID must contain between 10 and 32 hexadecimal characters")
 		return
 	}
 	if profileID != "" {
@@ -2060,15 +2060,7 @@ func decimalLength(value string, minimum, maximum int) bool {
 }
 
 func validICCID(value string) bool {
-	if len(value) < 10 || len(value) > 32 {
-		return false
-	}
-	for _, character := range value {
-		if character < '0' || character > '9' {
-			return false
-		}
-	}
-	return true
+	return device.ValidICCID(value, 10, 32)
 }
 
 func normalizeCustomPhoneNumber(value string) (string, error) {

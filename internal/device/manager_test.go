@@ -647,6 +647,15 @@ func TestParseICCIDIdentifierStripsTwoFillerNibbles(t *testing.T) {
 	}
 }
 
+func TestParseICCIDIdentifierAcceptsEmbeddedHexNibble(t *testing.T) {
+	for _, prefix := range []string{"+CCID:", "+QCCID:", ""} {
+		response := okResponse(prefix + " 898600c1234567890123")
+		if got := parseICCIDIdentifier(response, iccidResponsePrefixes, 18, 22); got != "898600C1234567890123" {
+			t.Fatalf("parseICCIDIdentifier with %q = %q", prefix, got)
+		}
+	}
+}
+
 func TestManagerRequiresStartAndKnownDevice(t *testing.T) {
 	manager, err := NewManager(Options{
 		Discoverer: staticDiscoverer{},

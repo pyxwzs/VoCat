@@ -746,6 +746,14 @@ func parseIdentifier(
 	return firstDigitLine(response, minimum, maximum)
 }
 
+// ValidICCID checks an identifier returned by SIM hardware or used as a card key.
+func ValidICCID(value string, minimum, maximum int) bool {
+	return len(value) >= minimum && len(value) <= maximum &&
+		strings.IndexFunc(value, func(character rune) bool {
+			return !strings.ContainsRune("0123456789ABCDEFabcdef", character)
+		}) < 0
+}
+
 // parseICCIDIdentifier accepts all trailing hexadecimal F nibbles exposed from
 // the fixed 10-octet EF-ICCID representation. A 19-digit ICCID has one filler
 // nibble while an 18-digit ICCID has two; neither is part of the identifier.
@@ -757,9 +765,8 @@ func parseICCIDIdentifier(
 	normalize := func(value string) string {
 		value = strings.Trim(value, `" `)
 		value = strings.TrimRight(value, "Ff")
-		if len(value) >= minimum && len(value) <= maximum &&
-			strings.IndexFunc(value, func(character rune) bool { return !unicode.IsDigit(character) }) < 0 {
-			return value
+		if ValidICCID(value, minimum, maximum) {
+			return strings.ToUpper(value)
 		}
 		return ""
 	}
