@@ -22,7 +22,7 @@
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-Release-2088FF?style=flat-square&logo=githubactions&logoColor=white">
 </p>
 
-[English](../README.md) | [العربية](README.ar.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [Français](README.fr.md) | [Русский](README.ru.md) | [Español](README.es.md) | [日本語](README.ja.md)
+[简体中文](../README.md) · [飛牛 fnOS 安裝](fnOS.md)
 
 Vocat 是一款面向 Quectel EC20/EC25 系列與中移物聯 ML307 系列行動通訊模組的開源 Web 控制面板與工程工具套件。它在單一自包含的服務中整合了模組探索、即時射頻狀態、AT 與 USSD 終端、簡訊、WiFi Calling（WiFi 通話）、eSIM 管理、網路選擇、代理路由、通知、稽核日誌以及發佈自動化。
 
@@ -64,30 +64,32 @@ Vocat 面向基於高通晶片的 Quectel 模組與中移物聯 ML307 系列模�
 
 ## 安裝
 
+一鍵安裝與自動更新依賴本倉庫的 GitHub Release，Docker 安裝依賴本倉庫發布的 GHCR 映像。發布前可從原始碼建置。
+
 ### Linux 一鍵安裝
 
 已是 root（包括預設沒有 `sudo` 的 OpenWrt/Kwrt）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MengMengCode/VoCat/master/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/pyxwzs/VoCat/master/scripts/install.sh | bash
 ```
 
 一般 Linux 使用者且系統裝有 sudo：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MengMengCode/VoCat/master/scripts/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/pyxwzs/VoCat/master/scripts/install.sh | sudo bash
 ```
 
 只檢查 VoWiFi/XFRM 環境，不安裝 VoCat：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MengMengCode/VoCat/master/scripts/install.sh | bash -s -- --check-env
+curl -fsSL https://raw.githubusercontent.com/pyxwzs/VoCat/master/scripts/install.sh | bash -s -- --check-env
 ```
 
 安裝指定版本：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MengMengCode/VoCat/master/scripts/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/pyxwzs/VoCat/master/scripts/install.sh -o install.sh
 sudo bash install.sh 0.0.2
 ```
 
@@ -96,7 +98,7 @@ VoWiFi IMS 必須使用 Linux XFRM/IPsec。OpenWrt/Kwrt 上安裝腳本會從目
 如果核心無法提供 XFRM/IPsec，而你只需要行動通訊簡訊或數據等非 VoWiFi 功能，可使用 `--skip-vowifi-check` 安裝：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MengMengCode/VoCat/master/scripts/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/pyxwzs/VoCat/master/scripts/install.sh -o install.sh
 sudo bash install.sh --skip-vowifi-check
 ```
 
@@ -149,14 +151,14 @@ sudo env \
 如果 Linux 主機需要探索每一個接入的受支援 Quectel 模組，並持續感知 USB 熱插拔事件，請以硬體存取模式執行 Vocat：
 
 ```bash
-docker pull ghcr.io/mengmengcode/vocat:latest
+docker pull ghcr.io/pyxwzs/vocat:latest
 
 read -rsp "Admin password: " VOCAT_BOOTSTRAP_PASSWORD; echo
 printf '%s\n' "$VOCAT_BOOTSTRAP_PASSWORD" | docker run --rm -i \
   --user 0:0 \
   -v vocat-data:/opt/vocat/data \
   --entrypoint /opt/vocat/bin/vocat \
-  ghcr.io/mengmengcode/vocat:latest bootstrap-admin
+  ghcr.io/pyxwzs/vocat:latest bootstrap-admin
 unset VOCAT_BOOTSTRAP_PASSWORD
 
 docker run -d \
@@ -168,7 +170,7 @@ docker run -d \
   -v vocat-data:/opt/vocat/data \
   -v /dev:/dev \
   -v /sys:/sys:ro \
-  ghcr.io/mengmengcode/vocat:latest
+  ghcr.io/pyxwzs/vocat:latest
 ```
 
 容器啟動後開啟 `http://<server-address>:7575`。必須使用主機網路，才能讓 QMI 網路介面持續對 Vocat 可見；序列埠、QMI 控制節點、TUN 介面、網路設定以及容器啟動後新增的裝置則需要特權裝置存取。`/dev` 繫結掛載使新的 `ttyUSB*`、`ttyACM*`、`cdc-wdm*` 和 MHI `wwan*` 節點無需重建容器即可見。
@@ -225,10 +227,10 @@ Vocat 先從 `VOCAT_CONFIG` 讀取可選的 JSON 配置檔，再套用 `VOCAT_*`
 | `VOCAT_MAX_REQUEST_BODY_BYTES` | `1048576` | API 請求主體最大位元組數。 |
 | `VOCAT_MCP_ENABLED` | `true` | 在 `/mcp` 提供面向 AI Agent 的 MCP 端點。設為 `false` 可停用。 |
 | `VOCAT_PROBE_UNKNOWN_USB` | `false` | 允許使用 AT 指令探測未識別的 USB 序列埠裝置。探測會變更序列埠設定並清空輸入快取；僅當這些連接埠專用於模組時才啟用。已驗證的模組身分會自動被探索。JSON 鍵名：`probe_unknown_usb`。 |
-| `VOCAT_REPO` | `MengMengCode/VoCat` | 自我更新器使用的受信任 GitHub 倉庫，格式為 `owner/name`。 |
+| `VOCAT_REPO` | `pyxwzs/VoCat` | 自我更新器使用的受信任 GitHub 倉庫，格式為 `owner/name`。 |
 | `GITHUB_TOKEN` | 空 | 可選的 GitHub token，用於私有倉庫或更高的 API 限額。 |
 
-使用者提供的 Apple 電信業者設定套件可透過 `vocat carrier import-ipcc` 轉換為可供審查、符合允許清單的電信業者設定檔；請參閱 [docs/CARRIER_IPCC_IMPORT.md](CARRIER_IPCC_IMPORT.md)。
+使用者提供的 Apple 電信業者設定套件可透過 `vocat carrier import-ipcc` 轉換為可供審查、符合允許清單的電信業者設定檔。
 
 管理員認證資訊僅儲存在 SQLite 中。使用 `vocat bootstrap-admin` 對空資料庫執行一次初始化；環境變數和 JSON 設定無法設定或覆寫管理員使用者名稱或密碼。
 
@@ -305,7 +307,6 @@ curl -H "Authorization: Bearer vcat_..." http://127.0.0.1:7575/api/devices
 }
 ```
 
-設計記錄請參閱 [docs/API_MCP_DEVELOPMENT_PLAN.md](API_MCP_DEVELOPMENT_PLAN.md)。
 
 ## Telegram 機器人
 
@@ -333,13 +334,13 @@ USSI 對話處理遵循 [3GPP TS 24.390](https://www.etsi.org/deliver/etsi_ts/12
 檢查是否有更新的 GitHub Release：
 
 ```bash
-vocat update --check --repo MengMengCode/VoCat
+vocat update --check --repo pyxwzs/VoCat
 ```
 
 安裝最新發佈版：
 
 ```bash
-sudo vocat update --repo MengMengCode/VoCat
+sudo vocat update --repo pyxwzs/VoCat
 ```
 
 更新器會下載與目前 Linux 架構匹配的二進位檔，使用已發佈的 `SHA256SUMS` 進行校驗，原子性地替換可執行檔，並在可用時重新啟動 `vocat` systemd 服務。
@@ -347,7 +348,7 @@ sudo vocat update --repo MengMengCode/VoCat
 Docker 安裝的更新方式：
 
 ```bash
-docker pull ghcr.io/mengmengcode/vocat:latest
+docker pull ghcr.io/pyxwzs/vocat:latest
 ```
 
 拉取新映像後重建容器。
@@ -452,10 +453,10 @@ cd web && npm run build
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=mengmengcode%2Fvocat&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=pyxwzs%2Fvocat&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mengmengcode/vocat&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mengmengcode/vocat&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mengmengcode/vocat&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=pyxwzs/vocat&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=pyxwzs/vocat&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=pyxwzs/vocat&type=date&legend=top-left" />
  </picture>
 </a>

@@ -157,15 +157,12 @@ func blockedRegionServer(t *testing.T, imsi string) *Server {
 
 func TestModemSummaryRegionFields(t *testing.T) {
 	t.Parallel()
-	blocked := modemSummary(&device.Snapshot{IMSI: "460001234567890"}, "", "")
-	if blocked["service_blocked"] != true {
-		t.Fatalf("service_blocked = %v, want true", blocked["service_blocked"])
+	mainland := modemSummary(&device.Snapshot{IMSI: "460001234567890"}, "", "")
+	if mainland["service_blocked"] != false || mainland["blocked_reason"] != "" {
+		t.Fatalf("mainland card summary = %v / %v", mainland["service_blocked"], mainland["blocked_reason"])
 	}
-	if blocked["card_mcc"] != "460" || blocked["card_country"] != "中国" {
-		t.Fatalf("card_mcc=%v card_country=%v", blocked["card_mcc"], blocked["card_country"])
-	}
-	if reason, _ := blocked["blocked_reason"].(string); reason == "" {
-		t.Fatal("blocked_reason must be set for a blocked card")
+	if mainland["card_mcc"] != "460" || mainland["card_country"] != "中国" {
+		t.Fatalf("card_mcc=%v card_country=%v", mainland["card_mcc"], mainland["card_country"])
 	}
 
 	allowed := modemSummary(&device.Snapshot{IMSI: "310260123456789"}, "", "")
@@ -217,34 +214,8 @@ func TestCountryNameForMCC(t *testing.T) {
 	}
 }
 
-func TestHandleVoWiFiEnabledBlockedRegion(t *testing.T) {
+func TestHandleVoWiFiEnabledForMainlandSIM(t *testing.T) {
 	server := blockedRegionServer(t, "460001234567890")
-	request := httptest.NewRequest(http.MethodPatch, "/devices/dev1/vowifi", strings.NewReader(`{"enabled":true}`))
-	request.Header.Set("Content-Type", "application/json")
-	recorder := httptest.NewRecorder()
-
-	config := store.Device{ID: "dev1"}
-	if handled := server.handleVoWiFiEnabled(recorder, request, config, true); !handled {
-		t.Fatal("handler did not claim the request")
-	}
-	if recorder.Code != http.StatusForbidden {
-		t.Fatalf("status = %d, want 403", recorder.Code)
-	}
-	var envelope errorEnvelope
-	if err := json.NewDecoder(recorder.Body).Decode(&envelope); err != nil {
-		t.Fatal(err)
-	}
-	if envelope.Error.Code != "region_blocked" {
-		t.Fatalf("error code = %q, want region_blocked", envelope.Error.Code)
-	}
-	// The block must happen before any state change is persisted.
-	if _, err := server.store.Device(context.Background(), "dev1"); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("device config must not be written for a blocked region, err=%v", err)
-	}
-}
-
-func TestHandleVoWiFiEnabledAllowedRegionPassesGuard(t *testing.T) {
-	server := blockedRegionServer(t, "310260123456789")
 	// Seed the device so the post-guard UpsertDevice succeeds.
 	if err := server.store.UpsertDevice(context.Background(), store.Device{ID: "dev1", Name: "EC20"}); err != nil {
 		t.Fatalf("seed device: %v", err)

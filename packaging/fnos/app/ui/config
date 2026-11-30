@@ -1,0 +1,13 @@
+{
+  ".url": {
+    "vocat.Application": {
+      "title": "VoCat",
+      "icon": "images/icon_{0}.png",
+      "type": "url",
+      "protocol": "http",
+      "port": "7575",
+      "url": "/",
+      "allUsers": false
+    }
+  }
+}

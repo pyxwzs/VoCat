@@ -1,15 +1,10 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const APP = "https://vocat.test:17475";
 const IDP = "https://pocket.test:17476";
 const FIXTURE = "https://127.0.0.1:17475";
 const PASSWORD = "browser-test-local-password";
 const SECRET = "browser-test-client-secret";
-
-/** Accept the first-run disclaimer in each browser context so tests exercise authentication directly. */
-async function prepare(context: BrowserContext) {
-  await context.addInitScript(() => localStorage.setItem("vocat_disclaimer_agreed_at", String(Date.now())));
-}
 
 /** Sign in through the real local login form and check the complete return destination. */
 async function passwordLogin(page: Page, target = "/settings") {
@@ -57,7 +52,6 @@ async function checkSession(page: Page) {
 test.beforeEach(async ({ context, request }) => {
   const reset = await request.post(FIXTURE + "/__e2e/reset", { headers: { "X-VoCat-E2E": "fixture" } });
   expect(reset.status()).toBe(204);
-  await prepare(context);
 });
 
 test("password login preserves the full target and rejects unsafe logged-in redirects", async ({ page }) => {
@@ -200,7 +194,6 @@ test("cross-site Pocket ID binding, cancellation, SSO login and revocation keep 
   await card(page).screenshot({ path: test.info().outputPath("sso-settings-mobile.png") });
 
   const anonymous = await browser.newContext({ ignoreHTTPSErrors: true });
-  await prepare(anonymous);
   const loginPage = await anonymous.newPage();
   const target = "/sms?keyword=%E6%B5%8B%E8%AF%95#latest";
   await loginPage.goto(APP + `/login?${new URLSearchParams({ redirect: target })}`);
@@ -395,7 +388,6 @@ test("one saved HTTPS provider serves local HTTP and HTTPS browser logins automa
   await save(page);
   for (const origin of ["http://127.0.0.1:17477", "http://localhost:17477", APP]) {
     const context = await browser.newContext({ ignoreHTTPSErrors: true });
-    await prepare(context);
     const p = await context.newPage();
     await p.goto(origin + "/login");
     await p.getByRole("link", { name: "Continue with Pocket ID", exact: true }).click();
@@ -420,7 +412,6 @@ test("one saved HTTPS provider serves local HTTP and HTTPS browser logins automa
     expect(saved.public_origin).toBe(APP);
     await context.close();
     const passwordContext = await browser.newContext({ ignoreHTTPSErrors: true });
-    await prepare(passwordContext);
     const passwordPage = await passwordContext.newPage();
     await passwordPage.goto(origin + "/login?redirect=%2Fsettings");
     await passwordPage.locator('input[autocomplete="username"]').fill("admin");
@@ -444,7 +435,6 @@ test("a saved HTTPS SSO draft does not change an existing HTTP password client",
   expect(saved.config.enabled).toBe(false);
 
   const context = await browser.newContext();
-  await prepare(context);
   try {
     const p = await context.newPage();
     const origin = "http://vocat.test:17477";

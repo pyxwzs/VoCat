@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -40,8 +42,63 @@ type CheckResult struct {
 
 const (
 	githubAPI         = "https://api.github.com"
-	DefaultRepository = "MengMengCode/VoCat"
+	DefaultRepository = "pyxwzs/VoCat"
 )
+
+// MirrorHeader carries an administrator's mirror choice for one update request.
+const MirrorHeader = "X-VoCat-Update-Mirror"
+
+type mirrorContextKey struct{}
+
+// WithMirror overrides the server default for the lifetime of an update request.
+func WithMirror(ctx context.Context, prefix string) (context.Context, error) {
+	prefix = strings.TrimSpace(prefix)
+	if prefix == "" {
+		return ctx, nil
+	}
+	if _, err := mirrorPrefix(prefix); err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, mirrorContextKey{}, prefix), nil
+}
+
+func mirrorPrefix(prefix string) (string, error) {
+	prefix = strings.TrimRight(strings.TrimSpace(prefix), "/")
+	if prefix == "" || prefix == "direct" {
+		return "", nil
+	}
+	mirror, err := url.Parse(prefix)
+	if err != nil || mirror.Scheme != "https" || mirror.Hostname() == "" || mirror.User != nil || mirror.ForceQuery || mirror.RawQuery != "" || strings.Contains(prefix, "#") {
+		return "", fmt.Errorf("update: mirror must be an HTTPS base URL without credentials, query, or fragment")
+	}
+	return prefix, nil
+}
+
+// Mirror only public GitHub requests to keep private repository tokens on GitHub.
+func updateURL(ctx context.Context, raw, token string) (string, error) {
+	if token != "" {
+		return raw, nil
+	}
+	value, overridden := ctx.Value(mirrorContextKey{}).(string)
+	if !overridden {
+		value = os.Getenv("VOCAT_UPDATE_MIRROR")
+	}
+	prefix, err := mirrorPrefix(value)
+	if err != nil {
+		return "", err
+	}
+	if prefix == "" {
+		return raw, nil
+	}
+	target, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	if target.Scheme != "https" || (target.Host != "github.com" && target.Host != "api.github.com") {
+		return raw, nil
+	}
+	return prefix + "/" + raw, nil
+}
 
 var githubHTTPClient = &http.Client{
 	Transport: &http.Transport{
@@ -72,7 +129,11 @@ func LatestRelease(ctx context.Context, repo, token string) (*Release, error) {
 		return nil, fmt.Errorf("update: invalid repository %q (expected owner/name)", repo)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPI+"/repos/"+repo+"/releases/latest", nil)
+	requestURL, err := updateURL(ctx, githubAPI+"/repos/"+repo+"/releases/latest", token)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +193,11 @@ func CheckLatest(ctx context.Context, repo, token, current string) (CheckResult,
 // redirect to a pre-signed S3 URL; the token is dropped on redirect, which is
 // the expected public-CDN flow).
 func downloadAsset(ctx context.Context, url, token string, dst io.Writer) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	requestURL, err := updateURL(ctx, url, token)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		return err
 	}

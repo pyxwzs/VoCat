@@ -1,0 +1,7 @@
+#!/bin/bash
+set -e
+umask 077
+mkdir -p "$TRIM_PKGVAR"
+: "${wizard_admin_password:?管理员密码未提供}"
+printf '%s\n' "$wizard_admin_password" | "$TRIM_APPDEST/bin/vocat" bootstrap-admin --database "$TRIM_PKGVAR/vocat.db"
+unset wizard_admin_password

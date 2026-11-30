@@ -245,10 +245,6 @@ func (s *Server) handleSMSSend(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "device_required", "a sending device is required")
 		return
 	}
-	if blocked, reason := device.BlockedSMSDestination(request.Phone); blocked {
-		writeError(w, http.StatusBadRequest, "blocked_destination", reason)
-		return
-	}
 	// Validate the logical message before consuming a global send slot. Both
 	// cellular AT and VoWiFi IMS use this same encoder/validator.
 	if _, err := device.PrepareSMSSubmitTPDUs(request.Phone, request.Message); err != nil {

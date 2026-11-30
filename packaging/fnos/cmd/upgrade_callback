@@ -1,0 +1,6 @@
+#!/bin/bash
+set -e
+if [ -f "$TRIM_PKGVAR/vocat-preserved" ]; then
+    cp -p "$TRIM_PKGVAR/vocat-preserved" "$TRIM_APPDEST/bin/vocat"
+    rm -f "$TRIM_PKGVAR/vocat-preserved"
+fi

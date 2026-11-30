@@ -17,6 +17,7 @@ export interface PasswordForm {
 }
 
 export interface UpdateInfo {
+  mirror: string;
   hasUpdate?: boolean;
   latestVersion?: string;
   releaseNote?: string;
@@ -119,6 +120,8 @@ export function SecurityCard({
 export function SystemInfoCard({
   info,
   updateInfo,
+  updateMirror,
+  onUpdateMirrorChange,
   checkingUpdate,
   applyingUpdate,
   onCheckUpdate,
@@ -126,6 +129,8 @@ export function SystemInfoCard({
 }: {
   info: SystemInfo;
   updateInfo: UpdateInfo | null;
+  updateMirror: string;
+  onUpdateMirrorChange: (value: string) => void;
   checkingUpdate: boolean;
   applyingUpdate: boolean;
   onCheckUpdate: () => void;
@@ -152,6 +157,22 @@ export function SystemInfoCard({
             </div>
           </FieldRow>
         </div>
+        <label className="block space-y-1">
+          <span>{t("更新镜像站")}</span>
+          <input
+            type="text"
+            inputMode="url"
+            className="w-full rounded-lg border border-gray-200 bg-transparent px-3 py-2 dark:border-gray-700"
+            placeholder="https://mirror.example"
+            value={updateMirror}
+            maxLength={2048}
+            disabled={checkingUpdate || applyingUpdate}
+            onChange={(event) => onUpdateMirrorChange(event.target.value)}
+          />
+          <span className="block text-xs text-gray-500">
+            {t("输入可信的 HTTPS 镜像地址。留空使用服务端默认值，输入 direct 直连 GitHub。")}
+          </span>
+        </label>
         {updateInfo?.hasUpdate ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10">
             <div className="mb-2 flex items-center gap-2 text-[13px] font-bold text-amber-800 dark:text-amber-200">

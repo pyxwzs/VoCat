@@ -3,8 +3,8 @@
 # vocat install / update script for systemd and OpenWrt/procd deployments.
 #
 # Usage:
-#   bash install.sh [--check-env] [--skip-vowifi-check] [version]       # run directly when already root
-#   sudo bash install.sh [--check-env] [--skip-vowifi-check] [version]  # run through sudo as a normal user
+#   bash install.sh [--check-env] [--skip-vowifi-check] [--mirror HTTPS_URL | --direct] [version]       # run directly when already root
+#   sudo bash install.sh [--check-env] [--skip-vowifi-check] [--mirror HTTPS_URL | --direct] [version]  # run through sudo as a normal user
 #   bash install.sh --check-env                                           # check VoWiFi host prerequisites
 #
 # Behavior:
@@ -27,7 +27,9 @@ set -euo pipefail
 # --- Publisher configuration -------------------------------------------------
 # Default GitHub repository in owner/name form. Publishers: set this to your
 # own repo, or override per-run with VOCAT_REPO.
-REPO="${VOCAT_REPO:-MengMengCode/VoCat}"
+REPO="${VOCAT_REPO:-pyxwzs/VoCat}"
+MIRROR="${VOCAT_UPDATE_MIRROR-}"
+MIRROR_SPECIFIED="${VOCAT_UPDATE_MIRROR+x}"
 
 INSTALL_DIR="/opt/vocat/bin"
 BINARY_PATH="${INSTALL_DIR}/vocat"
@@ -112,18 +114,50 @@ FORCE=0
 CHECK_ENV=0
 SKIP_VOWIFI_CHECK="${VOCAT_SKIP_VOWIFI_CHECK:-0}"
 TARGET_VERSION=""
-for arg in "$@"; do
+while [ "$#" -gt 0 ]; do
+    arg="$1"
+    shift
     case "$arg" in
+        --mirror)
+            [ "$#" -gt 0 ] || die "--mirror 需要一个地址。" "--mirror requires a URL."
+            MIRROR="$1"
+            MIRROR_SPECIFIED=x
+            shift
+            ;;
+        --mirror=*) MIRROR="${arg#*=}"; MIRROR_SPECIFIED=x ;;
+        --direct) MIRROR=""; MIRROR_SPECIFIED=x ;;
         --force) FORCE=1 ;;
         --check-env) CHECK_ENV=1 ;;
         --skip-vowifi-check) SKIP_VOWIFI_CHECK=1 ;;
         -h|--help)
-            msg "用法: bash install.sh [--force] [--check-env] [--skip-vowifi-check] [版本]" "Usage: bash install.sh [--force] [--check-env] [--skip-vowifi-check] [version]"
+            msg "用法: bash install.sh [--force] [--check-env] [--skip-vowifi-check] [--mirror HTTPS_URL | --direct] [版本]" "Usage: bash install.sh [--force] [--check-env] [--skip-vowifi-check] [--mirror HTTPS_URL | --direct] [version]"
             exit 0
             ;;
         *) TARGET_VERSION="${arg#v}" ;;
     esac
 done
+
+select_mirror() {
+    if [ -z "$MIRROR_SPECIFIED" ] && ( : </dev/tty ) 2>/dev/null; then
+        msg "输入可信的 HTTPS 镜像站地址，直接回车使用 GitHub：" \
+            "Enter a trusted HTTPS mirror URL, or press Enter to use GitHub:" >/dev/tty
+        read -r MIRROR </dev/tty || MIRROR=""
+    fi
+    while [[ "$MIRROR" == */ ]]; do MIRROR="${MIRROR%/}"; done
+    if [ "$MIRROR" = "direct" ]; then MIRROR=""; fi
+    if [ -n "$MIRROR" ] && ! [[ "$MIRROR" =~ ^https://([a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(:[0-9]+)?(/[a-zA-Z0-9._~/%+-]*)?$ ]]; then
+        die "镜像站必须是 HTTPS 基础地址，且不能包含账号、查询参数或片段。" \
+            "The mirror must be an HTTPS base URL without credentials, query, or fragment."
+    fi
+}
+
+download_url() {
+    if [ -n "$MIRROR" ] && [ -z "${GITHUB_TOKEN:-}" ]; then
+        printf '%s/%s' "$MIRROR" "$1"
+    else
+        printf '%s' "$1"
+    fi
+}
 
 # --- Resolve target version --------------------------------------------------
 resolve_target_version() {
@@ -137,7 +171,7 @@ resolve_target_version() {
         auth_hdr=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
     fi
     local resp
-    resp=$(curl -fsSL "${auth_hdr[@]}" "$api_url") || die "无法获取最新版本信息。检查网络或 REPO 设置。" "Failed to fetch latest release. Check network or REPO."
+    resp=$(curl -fsSL "${auth_hdr[@]}" "$(download_url "$api_url")") || die "无法获取最新版本信息。检查网络或 REPO 设置。" "Failed to fetch latest release. Check network or REPO."
     # Parse "tag_name": "vX.Y.Z" without jq.
     local tag
     tag=$(printf '%s\n' "$resp" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
@@ -479,12 +513,12 @@ download_and_verify() {
     trap 'rm -rf "$VOCAT_TMP"' EXIT
     local base="https://github.com/${REPO}/releases/download/v${TARGET_VERSION}"
     local asset="vocat-linux-${ARCH}"
-    if [ -n "$ARCH_FALLBACK" ] && ! curl -fsIL -o /dev/null "${base}/${asset}"; then
+    if [ -n "$ARCH_FALLBACK" ] && ! curl -fsIL -o /dev/null "$(download_url "${base}/${asset}")"; then
         asset="vocat-linux-${ARCH_FALLBACK}"
     fi
     msg "下载 $asset ..." "Downloading $asset ..."
-    curl "${CURL_DL_OPTS[@]}" -o "${VOCAT_TMP}/vocat" "${base}/${asset}" || die "下载二进制失败。" "Failed to download the binary."
-    curl -fsSL -o "${VOCAT_TMP}/SHA256SUMS" "${base}/SHA256SUMS" || die "下载 SHA256SUMS 失败。" "Failed to download SHA256SUMS."
+    curl "${CURL_DL_OPTS[@]}" -o "${VOCAT_TMP}/vocat" "$(download_url "${base}/${asset}")" || die "下载二进制失败。" "Failed to download the binary."
+    curl -fsSL -o "${VOCAT_TMP}/SHA256SUMS" "$(download_url "${base}/SHA256SUMS")" || die "下载 SHA256SUMS 失败。" "Failed to download SHA256SUMS."
 
     local expected actual
     # Match a line whose filename field equals the asset (with optional binary-mode * prefix).
@@ -741,6 +775,9 @@ enable_and_start() {
 }
 
 # --- Main --------------------------------------------------------------------
+if [ "$CHECK_ENV" -eq 0 ]; then
+    select_mirror
+fi
 detect_arch
 install_qmi_support
 install_pcsc_support

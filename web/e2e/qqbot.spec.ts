@@ -20,7 +20,6 @@ async function mockSettings(page: Page, options: {
   cancel?: (id: string) => Promise<{ status: number; data?: Binding }>;
   notifications?: (attempt: number) => typeof credentials | Promise<typeof credentials>;
 }) {
-  await page.context().addInitScript(() => localStorage.setItem("vocat_disclaimer_agreed_at", String(Date.now())));
   let current = options.initial;
   const calls = { reads: 0, starts: 0, cancels: [] as string[], settings: 0 };
   await page.route("**/api/**", async route => {

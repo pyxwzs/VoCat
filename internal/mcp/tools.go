@@ -300,9 +300,6 @@ func (s *Server) smsSend(ctx context.Context, _ *mcp.CallToolRequest, input smsS
 	if input.DeviceID == "" || input.Phone == "" || input.Message == "" {
 		return nil, smsSendOutput{}, errors.New("device_id, phone and message are required")
 	}
-	if blocked, reason := device.BlockedSMSDestination(input.Phone); blocked {
-		return nil, smsSendOutput{}, errors.New(reason)
-	}
 	// Validate before consuming a send slot: a malformed agent message must
 	// not burn quota. Same guardrail order as the HTTP path.
 	if _, err := device.PrepareSMSSubmitTPDUs(input.Phone, input.Message); err != nil {

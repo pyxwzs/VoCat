@@ -1,0 +1,9 @@
+#!/bin/bash
+set -e
+export VOCAT_ADDR=127.0.0.1:17575
+export VOCAT_DATABASE_PATH=/var/apps/vocat/var/vocat.db
+export VOCAT_SYSTEMD_UNIT=vocat-fpk.service
+export VOCAT_REPO=pyxwzs/VoCat
+unset VOCAT_CONTAINER
+cd /var/apps/vocat/var
+exec /var/apps/vocat/target/bin/vocat

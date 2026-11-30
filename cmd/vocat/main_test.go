@@ -101,57 +101,29 @@ func regionTestLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
-func TestEnforceCardRegionForcesAirplaneAndPersistsPolicy(t *testing.T) {
-	client := &fakeModemClient{steps: []fakeStep{
-		{command: "AT+CFUN?", lines: []string{"+CFUN: 1"}},
-		{command: "AT+CFUN=4"},
-		{command: "AT+CFUN?", lines: []string{"+CFUN: 4"}},
-	}}
-	manager := newRegionTestManager(t, client)
-	database := newRegionTestStore(t)
+func TestEnforceCardRegionLeavesMainlandSIMAlone(t *testing.T) {
+	for _, imsi := range []string{"460001234567890", "461001234567890"} {
+		t.Run(imsi[:3], func(t *testing.T) {
+			client := &fakeModemClient{}
+			manager := newRegionTestManager(t, client)
+			database := newRegionTestStore(t)
+			snapshot := &device.Snapshot{
+				DeviceID: regionTestDeviceID,
+				SIMReady: true,
+				IMSI:     imsi,
+				ICCID:    "89860012345678901234",
+			}
 
-	snapshot := &device.Snapshot{
-		DeviceID: regionTestDeviceID,
-		SIMReady: true,
-		IMSI:     "460001234567890",
-		ICCID:    "89860012345678901234",
-	}
-	enforceCardRegion(context.Background(), regionTestLogger(), database, manager, regionTestDeviceID, snapshot)
-	client.assertExhausted(t)
-
-	policy, err := database.CardPolicy(context.Background(), snapshot.ICCID)
-	if err != nil {
-		t.Fatalf("CardPolicy: %v", err)
-	}
-	if policy.Source != cardPolicySourceRegionBlock {
-		t.Fatalf("policy source = %q, want %q", policy.Source, cardPolicySourceRegionBlock)
-	}
-	if policy.NetworkEnabled || policy.VoWiFiEnabled || !policy.AirplaneEnabled {
-		t.Fatalf("policy switches = %#v, want all service off and airplane on", policy)
+			enforceCardRegion(context.Background(), regionTestLogger(), database, manager, regionTestDeviceID, snapshot)
+			client.assertExhausted(t)
+			if _, err := database.CardPolicy(context.Background(), snapshot.ICCID); !errors.Is(err, store.ErrNotFound) {
+				t.Fatalf("expected no regional policy, got err=%v", err)
+			}
+		})
 	}
 }
 
-func TestEnforceCardRegionSkipsRadioWhenAlreadyOff(t *testing.T) {
-	client := &fakeModemClient{}
-	manager := newRegionTestManager(t, client)
-	database := newRegionTestStore(t)
-
-	snapshot := &device.Snapshot{
-		DeviceID:   regionTestDeviceID,
-		SIMReady:   true,
-		IMSI:       "461001234567890",
-		ICCID:      "89860012345678901234",
-		FlightMode: true,
-	}
-	enforceCardRegion(context.Background(), regionTestLogger(), database, manager, regionTestDeviceID, snapshot)
-	client.assertExhausted(t)
-
-	if _, err := database.CardPolicy(context.Background(), snapshot.ICCID); err != nil {
-		t.Fatalf("expected a persisted block policy even with the radio already off: %v", err)
-	}
-}
-
-func TestEnforceCardRegionLiftsBlockForAllowedSIM(t *testing.T) {
+func TestEnforceCardRegionClearsLegacyPolicyForMainlandSIM(t *testing.T) {
 	client := &fakeModemClient{}
 	manager := newRegionTestManager(t, client)
 	database := newRegionTestStore(t)
@@ -168,8 +140,8 @@ func TestEnforceCardRegionLiftsBlockForAllowedSIM(t *testing.T) {
 	snapshot := &device.Snapshot{
 		DeviceID:   regionTestDeviceID,
 		SIMReady:   true,
-		IMSI:       "310260123456789",
-		ICCID:      "89012601234567890123",
+		IMSI:       "460001234567890",
+		ICCID:      "89860012345678901234",
 		FlightMode: true,
 	}
 	enforceCardRegion(context.Background(), regionTestLogger(), database, manager, regionTestDeviceID, snapshot)

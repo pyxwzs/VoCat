@@ -1,0 +1,15 @@
+appname = vocat
+version = 1.0.0
+display_name = VoCat
+desc = VoCat 原生应用，支持串口设备及网页自更新。首次安装请设置管理员密码。
+platform = arm
+source = thirdparty
+maintainer = pyxwzs
+maintainer_url = https://github.com/pyxwzs/VoCat
+distributor = Local packaging
+desktop_uidir = ui
+desktop_applaunchname = vocat.Application
+service_port = 7575
+checkport = true
+ctl_stop = true
+disable_authorization_path = true

@@ -128,6 +128,13 @@ export default function SettingsPage() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [applyingUpdate, setApplyingUpdate] = useState(false);
+  const [updateMirror, setUpdateMirror] = useState(() => {
+    try {
+      return localStorage.getItem("vocat_update_mirror") || "";
+    } catch {
+      return "";
+    }
+  });
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [security, setSecurity] = useState<NetworkAccessForm>(EMPTY_SECURITY);
   const [clientIp, setClientIp] = useState("");
@@ -693,10 +700,18 @@ export default function SettingsPage() {
 
   const onCheckUpdate = useCallback(async () => {
     setCheckingUpdate(true);
+    setUpdateInfo(null);
+    const mirror = updateMirror.trim();
     try {
       // vocat 后端返回 {available, version, message}（参考实现是 has_update 等）
-      const data = await api<{ available?: boolean; version?: string; message?: string; is_docker?: boolean }>("/system/update/check");
+      const data = await api<{ available?: boolean; version?: string; message?: string; is_docker?: boolean }>("/system/update/check", { headers: mirror ? { "X-VoCat-Update-Mirror": mirror } : undefined });
+      try {
+        localStorage.setItem("vocat_update_mirror", mirror);
+      } catch {
+        // The current session can still use the selected mirror.
+      }
       const info: UpdateInfo = {
+        mirror,
         hasUpdate: !!data?.available,
         latestVersion: data?.version,
         releaseNote: data?.message,
@@ -709,7 +724,7 @@ export default function SettingsPage() {
     } finally {
       setCheckingUpdate(false);
     }
-  }, []);
+  }, [updateMirror]);
 
   const onApplyUpdate = useCallback(async () => {
     if (!updateInfo) return;
@@ -742,7 +757,7 @@ export default function SettingsPage() {
     if (!confirmed) return;
     setApplyingUpdate(true);
     try {
-      const data = await api<{ message?: string; reauthenticationRequired?: boolean }>("/system/update/apply", { method: "POST", body: {} });
+      const data = await api<{ message?: string; reauthenticationRequired?: boolean }>("/system/update/apply", { method: "POST", body: {}, headers: updateInfo.mirror ? { "X-VoCat-Update-Mirror": updateInfo.mirror } : undefined });
       message.success(data?.message || t("正在更新..."));
       window.setTimeout(() => {
         if (data?.reauthenticationRequired) window.location.replace("/login");
@@ -768,6 +783,11 @@ export default function SettingsPage() {
         <SystemInfoCard
           info={systemInfo}
           updateInfo={updateInfo}
+          updateMirror={updateMirror}
+          onUpdateMirrorChange={(value) => {
+            setUpdateMirror(value);
+            setUpdateInfo(null);
+          }}
           checkingUpdate={checkingUpdate}
           applyingUpdate={applyingUpdate}
           onCheckUpdate={onCheckUpdate}

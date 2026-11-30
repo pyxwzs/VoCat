@@ -381,6 +381,16 @@ func (s *Server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
+	mirror := r.Header.Get(update.MirrorHeader)
+	if _, bearer := bearerToken(r); mirror != "" && bearer {
+		writeError(w, http.StatusForbidden, "session_required", "custom update mirrors require a browser session")
+		return
+	}
+	ctx, mirrorErr := update.WithMirror(ctx, mirror)
+	if mirrorErr != nil {
+		writeError(w, http.StatusBadRequest, "invalid_update_mirror", mirrorErr.Error())
+		return
+	}
 	result, err := s.updateCheck(
 		ctx,
 		s.updateRepository,
@@ -449,6 +459,16 @@ func (s *Server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
+	mirror := r.Header.Get(update.MirrorHeader)
+	if _, bearer := bearerToken(r); mirror != "" && bearer {
+		writeError(w, http.StatusForbidden, "session_required", "custom update mirrors require a browser session")
+		return
+	}
+	ctx, mirrorErr := update.WithMirror(ctx, mirror)
+	if mirrorErr != nil {
+		writeError(w, http.StatusBadRequest, "invalid_update_mirror", mirrorErr.Error())
+		return
+	}
 	result, err := s.updateApply(ctx, s.logger, update.Options{
 		Repo:  s.updateRepository,
 		Token: s.updateToken,

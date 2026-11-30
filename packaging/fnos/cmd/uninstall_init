@@ -1,0 +1,10 @@
+#!/bin/bash
+set -e
+if [ -f /run/systemd/system/vocat-fpk-helper.service ]; then systemctl stop vocat-fpk-helper.service; fi
+if [ -f /run/systemd/system/vocat-fpk.service ]; then
+    systemctl stop vocat-fpk.service
+    rm -f /run/systemd/system/vocat-fpk.service
+    rm -f /run/systemd/system/vocat-fpk-helper.service
+    systemctl daemon-reload
+fi
+# Persistent data is left to fnOS's uninstall data-retention choice.

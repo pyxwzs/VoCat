@@ -2,8 +2,6 @@ package device
 
 import (
 	"context"
-	"errors"
-	"strings"
 	"testing"
 )
 
@@ -51,36 +49,14 @@ func TestPlaceholderIMSIIsNotTreatedAsARealCarrier(t *testing.T) {
 
 func TestRegionBlockReason(t *testing.T) {
 	t.Parallel()
-	for _, imsi := range []string{"460001234567890", "461001234567890"} {
-		reason := RegionBlockReason(imsi)
-		if reason == "" {
-			t.Fatalf("RegionBlockReason(%q) did not block", imsi)
-		}
-		if !strings.Contains(reason, "中国") {
-			t.Fatalf("RegionBlockReason(%q) = %q, want it to name 中国", imsi, reason)
-		}
-	}
-	for _, imsi := range []string{"310260123456789", "001011234567890", ""} {
+	for _, imsi := range []string{"460001234567890", "461001234567890", "310260123456789", ""} {
 		if reason := RegionBlockReason(imsi); reason != "" {
 			t.Fatalf("RegionBlockReason(%q) = %q, want empty (fail-open)", imsi, reason)
 		}
 	}
 }
 
-func TestSetNetworkBlockedForRestrictedRegionSIM(t *testing.T) {
-	client := &transcriptClient{}
-	manager, id := newStartedTestManager(t, client)
-	injectSnapshot(t, manager, id, &Snapshot{DeviceID: id, IMSI: "460001234567890"})
-	_, err := manager.SetNetwork(context.Background(), id, NetworkRequest{
-		Enabled: true, APN: "internet", IPVersion: "IPV4V6",
-	})
-	if !errors.Is(err, ErrRegionBlocked) {
-		t.Fatalf("error = %v, want ErrRegionBlocked", err)
-	}
-	client.assertDone(t)
-}
-
-func TestSetNetworkAllowedForServedRegionSIM(t *testing.T) {
+func TestSetNetworkAllowedForMainlandSIM(t *testing.T) {
 	client := &transcriptClient{steps: []clientStep{
 		{command: "AT+CGACT?", response: okResponse("+CGACT: 1,0")},
 		{command: `AT+CGDCONT=1,"IPV4V6","internet"`, response: okResponse()},
@@ -88,7 +64,7 @@ func TestSetNetworkAllowedForServedRegionSIM(t *testing.T) {
 		{command: "AT+CGACT=1,1", response: okResponse()},
 	}}
 	manager, id := newStartedATDataTestManager(t, client, &fakeATHostLink{})
-	injectSnapshot(t, manager, id, &Snapshot{DeviceID: id, IMSI: "310260123456789"})
+	injectSnapshot(t, manager, id, &Snapshot{DeviceID: id, IMSI: "460001234567890"})
 	result, err := manager.SetNetwork(context.Background(), id, NetworkRequest{
 		Enabled: true, APN: "internet", IPVersion: "IPV4V6",
 	})
@@ -115,23 +91,6 @@ func TestSetNetworkAllowedWhenSIMRegionUnknown(t *testing.T) {
 		Enabled: true, APN: "internet", IPVersion: "IPV4V6",
 	}); err != nil {
 		t.Fatalf("enable network with unknown region: %v", err)
-	}
-	client.assertDone(t)
-}
-
-func TestSendSMSBlockedForRestrictedRegionSIM(t *testing.T) {
-	client := &transcriptClient{}
-	manager, id := newStartedTestManager(t, client)
-	injectSnapshot(t, manager, id, &Snapshot{DeviceID: id, IMSI: "460001234567890"})
-	result, err := manager.SendSMS(context.Background(), id, "+15551234567", "hello")
-	if !errors.Is(err, ErrRegionBlocked) {
-		t.Fatalf("error = %v, want ErrRegionBlocked", err)
-	}
-	if result.PartsAttempted != 0 {
-		t.Fatalf("PartsAttempted = %d, want 0 for a blocked region", result.PartsAttempted)
-	}
-	if result.SubmissionStatus != "region_blocked" {
-		t.Fatalf("SubmissionStatus = %q, want region_blocked", result.SubmissionStatus)
 	}
 	client.assertDone(t)
 }

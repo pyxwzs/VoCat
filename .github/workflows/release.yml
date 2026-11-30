@@ -105,7 +105,7 @@ jobs:
           GOARM: ${{ matrix.goarm }}
           CGO_ENABLED: "0"
           OUTPUT: dist/${{ matrix.filename }}
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
         run: |
           mkdir -p dist
           VERSION="${VERSION#v}"
@@ -131,9 +131,48 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  fnos:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Download Linux binaries
+        uses: actions/download-artifact@v7
+        with:
+          pattern: binary-*
+          path: dist
+          merge-multiple: true
+      - name: Install fnpack
+        run: |
+          fnpack="$RUNNER_TEMP/fnpack"
+          curl --fail --show-error --silent --location --retry 3 \
+            https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64 -o "$fnpack"
+          echo "54b97fa7b70968c4d05c79840f5daeff508957d0bb2062fdb0376d00d9615c93  $fnpack" | sha256sum --check
+          chmod +x "$fnpack"
+      - name: Build and verify FPK packages
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+        run: |
+          (cd dist && sha256sum vocat-linux-* > SHA256SUMS)
+          python3 scripts/build-fnos.py --tag "$TAG" --binary-dir dist --fnpack "$RUNNER_TEMP/fnpack"
+      - name: Upload FPK packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: fnos-packages
+          path: |
+            build/fnos-output/*.fpk
+            build/fnos-output/*.fpk.sha256
+          if-no-files-found: error
+
   github-release:
     if: github.ref_type == 'tag'
-    needs: binaries
+    needs: [binaries, fnos]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -144,6 +183,11 @@ jobs:
           pattern: binary-*
           path: dist
           merge-multiple: true
+      - name: Download FPK packages
+        uses: actions/download-artifact@v7
+        with:
+          name: fnos-packages
+          path: dist
       - name: Generate checksums
         working-directory: dist
         run: sha256sum vocat-linux-* | sort > SHA256SUMS

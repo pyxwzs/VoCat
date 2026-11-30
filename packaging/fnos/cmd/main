@@ -1,0 +1,50 @@
+#!/bin/bash
+set -e
+UNIT=vocat-fpk.service
+UNIT_FILE=/run/systemd/system/$UNIT
+case "${1:-}" in
+start)
+    # This dedicated unit is also used by the upstream web updater.
+    umask 022
+    cat > "$UNIT_FILE" <<'EOF'
+[Unit]
+Description=VoCat fnOS native application
+After=network.target
+[Service]
+Type=simple
+ExecStart=/var/apps/vocat/target/bin/launch
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+EOF
+    cat > /run/systemd/system/vocat-fpk-helper.service <<'EOF'
+[Unit]
+Description=VoCat fnOS persistent update gateway
+After=vocat-fpk.service
+[Service]
+Type=simple
+ExecStart=/var/apps/vocat/target/bin/launch-helper
+Restart=on-failure
+RestartSec=3
+UMask=0077
+EOF
+    systemctl daemon-reload
+    systemctl start "$UNIT"
+    systemctl start vocat-fpk-helper.service
+    systemctl is-active --quiet vocat-fpk-helper.service
+    systemctl is-active --quiet "$UNIT"
+    ;;
+stop)
+    if [ -f /run/systemd/system/vocat-fpk-helper.service ]; then systemctl stop vocat-fpk-helper.service; fi
+    if [ -f "$UNIT_FILE" ]; then systemctl stop "$UNIT"; fi
+    ;;
+status)
+    systemctl is-active --quiet vocat-fpk-helper.service || exit 3
+    systemctl is-active --quiet "$UNIT" && exit 0
+    exit 3
+    ;;
+*) exit 1 ;;
+esac

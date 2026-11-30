@@ -1,0 +1,8 @@
+#!/bin/bash
+set -e
+# The upstream updater prefers this legacy location over its own executable.
+if [ -e /opt/vocat/bin/vocat ] || [ -e /etc/init.d/vocat ]; then
+    echo '检测到旧版 VoCat 安装。请先备份并迁移旧安装，避免网页更新替换错误程序。' >&2
+    exit 1
+fi
+command -v systemctl >/dev/null || { echo '需要 systemd。' >&2; exit 1; }

@@ -1,0 +1,22 @@
+[
+  {
+    "stepTitle": "VoCat 管理员",
+    "items": [
+      {
+        "type": "password",
+        "field": "wizard_admin_password",
+        "label": "管理员密码（用户名 admin）",
+        "rules": [
+          {
+            "required": true,
+            "message": "请设置管理员密码"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "原生运行，端口 7575。网页可自行更新程序；FPK 版本固定。USB/QMI/VoWiFi 功能依赖主机驱动和系统组件。"
+      }
+    ]
+  }
+]

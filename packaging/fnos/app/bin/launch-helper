@@ -1,0 +1,6 @@
+#!/bin/bash
+set -e
+export VOCAT_DATABASE_PATH=/var/apps/vocat/var/vocat.db
+export VOCAT_SYSTEMD_UNIT=vocat-fpk.service
+export VOCAT_FPK_BINARY=/var/apps/vocat/target/bin/vocat
+exec /var/apps/vocat/target/bin/fnos-update-proxy

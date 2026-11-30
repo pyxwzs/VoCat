@@ -1,0 +1,8 @@
+#!/bin/bash
+set -e
+if [ -f /run/systemd/system/vocat-fpk-helper.service ]; then systemctl stop vocat-fpk-helper.service; fi
+# Preserve a newer binary installed through the web UI across FPK reinstallation.
+if [ -f "$TRIM_APPDEST/bin/vocat" ]; then
+    cp -p "$TRIM_APPDEST/bin/vocat" "$TRIM_PKGVAR/vocat-preserved"
+fi
+if [ -f /run/systemd/system/vocat-fpk.service ]; then systemctl stop vocat-fpk.service; fi
