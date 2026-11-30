@@ -1,6 +1,6 @@
 # VoCat 原生 fnOS 安装包
 
-本包封装本仓库 Release 发布的静态二进制，并独立编译一个加速更新助手；不使用 Docker，不修改打包进去的VoCat 二进制。FPK 的 manifest 版本固定为 1.0.0，实际程序版本以 VoCat 网页为准。
+本包封装本仓库 Release 发布的静态二进制，并独立编译一个加速更新助手；不使用 Docker，不修改打包进去的 VoCat 二进制。FPK 的 manifest 版本固定为 1.0.0，实际程序版本以 VoCat 网页为准。
 
 ## 安装
 
@@ -55,7 +55,7 @@ python3 scripts/build-fnos.py --fnpack /path/to/fnpack --tag v0.3.36
 
 ## 旧版网页升级测试包
 
-使用 `python3 scripts/build-fnos.py --tag v0.3.35 --upgrade-test --fnpack /path/to/fnpack` 生成独立的 `vocat-upgrade-test` 应用。内置仓库发布的 v0.3.35 二进制，直接连接 GitHub 更新，不配置镜像站。测试包继续使用 7575 端口，必须先停止正式应用以免端口和模组占用冲突。
+使用 `python3 scripts/build-fnos.py --tag v0.3.35 --upgrade-test --fnpack /path/to/fnpack` 生成独立的 `vocat-upgrade-test` 应用。内置仓库发布的 v0.3.35 二进制，默认直连 GitHub，可在网页选择镜像站。测试包继续使用 7575 端口，必须先停止正式应用以免端口和模组占用冲突。
 
 测试包有自己的数据库与 `vocat-upgrade-test.service`，不会复用正式应用的数据。安装后设置独立管理员密码，从测试应用图标进入网页，确认版本为 0.3.35，再检查更新并执行升级。完成后重新登录，确认网页显示新版。测试应用的升级不会升级正式应用的二进制。
 

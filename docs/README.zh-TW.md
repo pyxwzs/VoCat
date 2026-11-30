@@ -62,9 +62,11 @@ Vocat 面向基於高通晶片的 Quectel 模組與中移物聯 ML307 系列模�
 
 可用功能取決於模組韌體、USB 複合裝置配置、SIM/eSIM 能力、主機驅動程式、無線網路以及電信業者配置。
 
+中國大陸 SIM 卡（MCC 460/461）可使用一般行動網路和 VoWiFi 流程，簡訊可使用 `+86` 目的號碼。實際可用性取決於模組、SIM 卡和電信業者。使用行動網路時請確認卡片策略的飛航模式已關閉。
+
 ## 安裝
 
-一鍵安裝與自動更新依賴本倉庫的 GitHub Release，Docker 安裝依賴本倉庫發布的 GHCR 映像。發布前可從原始碼建置。
+一鍵安裝與自動更新依賴本倉庫的 GitHub Release，Docker 安裝依賴本倉庫發布的 GHCR 映像。發布前可從原始碼建置。登入成功後直接進入管理頁面。
 
 ### Linux 一鍵安裝
 
@@ -117,6 +119,10 @@ sudo bash install.sh --skip-vowifi-check
 ```text
 http://<server-address>:7575
 ```
+
+一鍵安裝時會詢問是否使用鏡像站加速下載。輸入 `y` 後填寫自己的 HTTPS 鏡像站網址，輸入 `n` 或直接按 Enter 則直連 GitHub。無人值守安裝可傳入 `--mirror https://mirror.example` 或設定 `VOCAT_UPDATE_MIRROR`，也可用 `--direct` 強制直連。鏡像站採用 `鏡像基礎網址/完整 GitHub URL` 的格式。
+
+在「系統設定 → 系統資訊 → 更新鏡像站」可設定檢查和套用更新使用的網址。選擇會儲存在目前瀏覽器，留空使用服務端預設值，輸入 `direct` 可直連 GitHub。設定 GitHub Token 的原生安裝與更新使用直連。
 
 ### 手動二進位安裝
 
@@ -395,6 +401,7 @@ go build -trimpath -ldflags "-s -w" -o vocat ./cmd/vocat
 推送版本標籤會觸發兩個 GitHub Actions 工作流程：
 
 - `release-binaries` 建構並發佈 `amd64`、`386`、`arm64`、`aarch64` 與 `armv7` 二進位檔及 `SHA256SUMS`。
+- 同一工作流程也會建構 AMD64 和 ARM64 的 fnOS FPK 和 SHA-256 校驗檔。手動執行後可下載 `fnos-packages` 產物，推送版本標籤後亦可從 Release 下載。請參閱 [飛牛 fnOS 安裝](fnOS.md)。
 - `docker` 建構並向 GitHub Container Registry 發佈多架構映像。
 
 ```bash

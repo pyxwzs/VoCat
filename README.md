@@ -62,9 +62,11 @@ Vocat 面向基于高通芯片的 Quectel 模组与中移物联 ML307 系列模�
 
 可用功能取决于模组固件、USB 复合设备配置、SIM/eSIM 能力、主机驱动、无线网络以及运营商配置。
 
+大陆 SIM 卡（MCC 460/461）可进入常规蜂窝和 VoWiFi 流程，短信可以使用 `+86` 目的号码。实际可用性取决于模组、SIM 卡和运营商。使用蜂窝网络时请确认卡策略里的飞行模式已关闭。
+
 ## 安装
 
-一键安装和自动更新依赖本仓库的 GitHub Release，Docker 安装依赖本仓库发布的 GHCR 镜像。发布前可从源码构建。
+一键安装和自动更新依赖本仓库的 GitHub Release，Docker 安装依赖本仓库发布的 GHCR 镜像。发布前可从源码构建。登录成功后直接进入管理页面。
 
 ### Linux 一键安装
 
@@ -118,7 +120,7 @@ sudo bash install.sh --skip-vowifi-check
 http://<server-address>:7575
 ```
 
-交互安装时可输入镜像站地址，直接回车使用 GitHub。无人值守安装可传入 `--mirror https://mirror.example`，或设置 `VOCAT_UPDATE_MIRROR`。使用 `--direct` 可强制直连。镜像站以 `镜像基础地址/完整 GitHub URL` 的格式转发请求。
+一键安装时会询问是否使用镜像站加速下载。输入 `y` 后填写自己的 HTTPS 镜像站地址，输入 `n` 或直接回车则直连 GitHub。无人值守安装可传入 `--mirror https://mirror.example`，或设置 `VOCAT_UPDATE_MIRROR`。使用 `--direct` 可强制直连。镜像站以 `镜像基础地址/完整 GitHub URL` 的格式转发请求。
 
 网页可在「系统设置 → 系统信息」输入可信的 HTTPS 镜像站，然后点「检查更新」。检查和应用更新会使用同一地址。选择保存在当前浏览器，留空使用服务端默认配置，输入 `direct` 可显式直连。配置了 GitHub Token 的原生安装和更新使用直连。
 
@@ -469,6 +471,7 @@ go build -trimpath -ldflags "-s -w" -o vocat ./cmd/vocat
 推送版本标签会触发两个 GitHub Actions 工作流：
 
 - `release-binaries` 构建并发布 `amd64`、`386`、`arm64`、`aarch64` 与 `armv7` 二进制及 `SHA256SUMS`。
+- `release-binaries` 同时构建 AMD64 和 ARM64 的 fnOS FPK 及各自的 SHA-256 校验文件。手动运行后可下载 `fnos-packages` 产物，推送版本标签后也可从 Release 下载。参见 [飞牛 fnOS 安装](docs/fnOS.md)。
 - `docker` 构建并向 GitHub Container Registry 发布多架构镜像。
 
 ```bash

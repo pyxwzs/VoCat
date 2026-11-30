@@ -137,18 +137,42 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
+valid_mirror() {
+    [[ "$1" =~ ^https://([a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(:[0-9]+)?(/[a-zA-Z0-9._~/%+-]*)?$ ]]
+}
+
 select_mirror() {
+    local choice address
     if [ -z "$MIRROR_SPECIFIED" ] && ( : </dev/tty ) 2>/dev/null; then
-        msg "输入可信的 HTTPS 镜像站地址，直接回车使用 GitHub：" \
-            "Enter a trusted HTTPS mirror URL, or press Enter to use GitHub:" >/dev/tty
-        read -r MIRROR </dev/tty || MIRROR=""
+        while true; do
+            msg "是否使用镜像站加速下载？[y/N]" \
+                "Use a mirror to speed up downloads? [y/N]" >/dev/tty
+            printf '> ' >/dev/tty
+            if ! read -r choice </dev/tty; then break; fi
+            case "$choice" in
+                n|N|"") break ;;
+                y|Y)
+                    msg "请输入可信的 HTTPS 镜像站地址，留空返回：" \
+                        "Enter a trusted HTTPS mirror URL, or leave blank to go back:" >/dev/tty
+                    printf '> ' >/dev/tty
+                    if ! read -r address </dev/tty; then break; fi
+                    if [ -z "$address" ]; then continue; fi
+                    if valid_mirror "$address"; then
+                        MIRROR="$address"
+                        break
+                    fi
+                    msg "地址无效，请输入 HTTPS 基础地址。" "Enter a valid HTTPS base URL." >/dev/tty
+                    ;;
+                *) msg "请输入 y 或 n。" "Enter y or n." >/dev/tty ;;
+            esac
+        done
     fi
-    while [[ "$MIRROR" == */ ]]; do MIRROR="${MIRROR%/}"; done
     if [ "$MIRROR" = "direct" ]; then MIRROR=""; fi
-    if [ -n "$MIRROR" ] && ! [[ "$MIRROR" =~ ^https://([a-zA-Z0-9.-]+|\[[a-fA-F0-9:]+\])(:[0-9]+)?(/[a-zA-Z0-9._~/%+-]*)?$ ]]; then
+    if [ -n "$MIRROR" ] && ! valid_mirror "$MIRROR"; then
         die "镜像站必须是 HTTPS 基础地址，且不能包含账号、查询参数或片段。" \
             "The mirror must be an HTTPS base URL without credentials, query, or fragment."
     fi
+    while [[ "$MIRROR" == */ ]]; do MIRROR="${MIRROR%/}"; done
 }
 
 download_url() {
